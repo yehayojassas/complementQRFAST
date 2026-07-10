@@ -47,6 +47,32 @@ const ACCEPTED_STATUSES = [
   "served",
 ];
 
+/* ---------------------------------------------------------
+   REMISE À ZÉRO DU SERVICE
+   ---------------------------------------------------------
+   Le bouton « Remettre à zéro » enregistre l'heure du reset
+   sur la tablette (localStorage). Ensuite, toutes les commandes
+   créées AVANT cette heure sont ignorées par tous les calculs :
+   plats sortis, ingrédients, suggestions, tables. Elles ne
+   reviennent pas après un rafraîchissement de la page.
+   L'historique des commandes fournisseurs envoyées est conservé.
+--------------------------------------------------------- */
+const RESET_KEY = "qrfk_resetAt";
+const getResetAt = () => Number(localStorage.getItem(RESET_KEY) || 0);
+
+/* En mode démo, les commandes d'exemple reçoivent l'heure du jour
+   correspondant à leur champ time : le reset fonctionne donc aussi. */
+function demoOrdersAfterReset() {
+  const resetAt = getResetAt();
+  if (!resetAt) return DEMO_ORDERS;
+  return DEMO_ORDERS.filter((o) => {
+    const [h, m] = o.time.split(":").map(Number);
+    const d = new Date();
+    d.setHours(h, m, 0, 0);
+    return d.getTime() >= resetAt;
+  });
+}
+
 /* Table de correspondance : nom d'article QR Fast -> plat du catalogue */
 const QRFAST_NAME_TO_DISH = {};
 for (const [id, dish] of Object.entries(DISHES)) {
@@ -54,12 +80,15 @@ for (const [id, dish] of Object.entries(DISHES)) {
 }
 
 async function loadOrders() {
-  if (!QR_FAST_API_URL) return { orders: DEMO_ORDERS, live: false, pendingCount: 0 };
+  if (!QR_FAST_API_URL) return { orders: demoOrdersAfterReset(), live: false, pendingCount: 0 };
   try {
     const res = await fetch(QR_FAST_API_URL);
     if (!res.ok) throw new Error("HTTP " + res.status);
     const raw = await res.json();
-    const rawOrders = Array.isArray(raw) ? raw : raw.orders || [];
+    const resetAt = getResetAt();
+    const rawOrders = (Array.isArray(raw) ? raw : raw.orders || [])
+      // Service remis à zéro : les commandes d'avant le reset sont ignorées.
+      .filter((o) => !o.createdAt || o.createdAt >= resetAt);
     // Les commandes en attente sont juste comptées pour information :
     // elles n'entrent dans AUCUN calcul tant qu'elles ne sont pas acceptées.
     const pendingCount = rawOrders.filter((o) => o.status === "pending").length;
@@ -264,8 +293,9 @@ function renderResume() {
         </div>
         <div class="head-pills">
           <span class="pill hot">${totalDishes} plats sortis</span>
-          <span class="pill">${totalTables} tables</span>
+          <span class="pill">${totalTables} table${totalTables > 1 ? "s" : ""}</span>
           ${state.pendingCount > 0 ? `<span class="pill">⏳ ${state.pendingCount} en attente — non comptée${state.pendingCount > 1 ? "s" : ""}</span>` : ""}
+          <button class="reset-btn" data-reset>↺ Remettre à zéro</button>
         </div>
       </div>
 
@@ -521,6 +551,15 @@ function emptyState(text) {
   return `<div class="empty">${esc(text)}</div>`;
 }
 
+function showToast(text) {
+  document.querySelector(".toast")?.remove();
+  const el = document.createElement("div");
+  el.className = "toast";
+  el.textContent = text;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 2500);
+}
+
 /* ---------------------------------------------------------
    Rendu global + événements
 --------------------------------------------------------- */
@@ -542,10 +581,28 @@ function render() {
 }
 
 document.addEventListener("click", (e) => {
-  const t = e.target.closest("[data-go],[data-add],[data-step],[data-cat],[data-remove],[data-send],[data-copy],#add-all");
+  const t = e.target.closest("[data-go],[data-add],[data-step],[data-cat],[data-remove],[data-send],[data-copy],[data-reset],#add-all");
   if (!t) return;
 
   if (t.dataset.go) return go(t.dataset.go);
+
+  if (t.dataset.reset != null) {
+    const ok = confirm("Remettre le service à zéro ? Les commandes déjà comptées seront ignorées pour ce service.");
+    if (!ok) return;
+    localStorage.setItem(RESET_KEY, String(Date.now()));
+    // Nouveau service : le panier fournisseur en cours repart de zéro.
+    // L'historique des commandes déjà envoyées est conservé.
+    state.cart = {};
+    persist();
+    loadOrders().then(({ orders, live, pendingCount }) => {
+      state.orders = orders;
+      state.live = live;
+      state.pendingCount = pendingCount;
+      render();
+      showToast("Service remis à zéro");
+    });
+    return;
+  }
 
   if (t.dataset.cat) {
     state.manualCat = t.dataset.cat;

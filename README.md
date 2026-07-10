@@ -49,7 +49,12 @@ https://qrfast-kitchen.onrender.com/?api=https://clickone-menu.onrender.com/api/
 
 1. **Résumé du service** — à gauche les plats sortis (entrées, chauds,
    froids, desserts — boissons exclues), à droite les ingrédients consommés
-   calculés d'après les recettes, avec le détail du calcul.
+   calculés d'après les recettes, avec le détail du calcul. Le bouton
+   **« ↺ Remettre à zéro »** (avec confirmation) démarre un nouveau
+   service : l'heure du reset est mémorisée sur la tablette et toutes les
+   commandes antérieures sont ignorées définitivement — même après un
+   rafraîchissement. Le panier en cours est vidé ; l'historique des
+   commandes fournisseurs envoyées est conservé.
 2. **Suggestions** — pour chaque ingrédient consommé : quantité consommée,
    quantité suggérée (arrondie au format fournisseur supérieur), bouton
    « Ajouter ». Un bouton « Tout ajouter » remplit la commande en un geste.

@@ -101,6 +101,46 @@ h1 { font-size: 30px; line-height: 1; }
 
 .head-pills { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 
+.reset-btn {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 900;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.reset-btn:hover {
+  color: var(--brand-dark);
+  border-color: #ffd2c9;
+  background: var(--red-soft);
+}
+
+.toast {
+  position: fixed;
+  bottom: 26px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: #fff;
+  padding: 14px 24px;
+  border-radius: 12px;
+  font-weight: 900;
+  font-size: 15px;
+  z-index: 50;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .28);
+  animation: toast-in .2s ease-out;
+}
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translate(-50%, 10px); }
+}
+
 /* ---------- Onglets ---------- */
 .tabs {
   display: grid;
