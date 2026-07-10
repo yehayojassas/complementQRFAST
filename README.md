@@ -105,8 +105,12 @@ Comportement de la liaison :
   `qrfastName` dans `data.js`, aligné sur `menu.csv` de QR Fast).
 - Les articles inconnus du catalogue cuisine (**boissons**, vins…) sont
   ignorés automatiquement.
-- Les commandes **refusées** par le serveur (`status: "rejected"`) ne
-  sont pas comptées.
+- **Règle métier : seules les commandes ACCEPTÉES comptent.** Une
+  commande envoyée par le client (`status: "pending"`) n'entre dans
+  aucun calcul tant que le serveur / restaurant ne l'a pas acceptée
+  (`status: "accepted"`). Les commandes refusées (`"rejected"`) ne
+  comptent jamais. Le résumé affiche « ⏳ N en attente — non comptées »
+  pour information.
 - **Temps réel** : le module écoute `/api/stream` et se met à jour dès
   qu'une commande arrive, plus une relecture de secours toutes les 60 s.
 - Le serveur QR Fast autorise déjà tous les domaines (CORS `*`) : rien

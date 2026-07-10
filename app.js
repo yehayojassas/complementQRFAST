@@ -24,6 +24,29 @@ if (apiParam) localStorage.setItem("qrfk_api", apiParam);
 const QR_FAST_API_URL =
   apiParam || localStorage.getItem("qrfk_api") || QR_FAST_API_HARDCODED;
 
+/* ---------------------------------------------------------
+   RÈGLE MÉTIER : la cuisine ne travaille QUE sur les
+   commandes ACCEPTÉES par le serveur / restaurant.
+
+   Statuts QR Fast (champ `status` de /api/orders) :
+   - "pending"  : envoyée par le client, pas encore validée -> IGNORÉE
+   - "accepted" : validée par le restaurant                 -> COMPTÉE
+   - "rejected" : refusée                                   -> IGNORÉE
+
+   Les autres statuts de la liste n'existent pas encore dans
+   QR Fast : ils sont prévus au cas où le système évolue
+   (préparation, prêt, servi…). "pending" n'y figurera JAMAIS.
+--------------------------------------------------------- */
+const ACCEPTED_STATUSES = [
+  "accepted",
+  "confirmed",
+  "validated",
+  "approved",
+  "preparing",
+  "ready",
+  "served",
+];
+
 /* Table de correspondance : nom d'article QR Fast -> plat du catalogue */
 const QRFAST_NAME_TO_DISH = {};
 for (const [id, dish] of Object.entries(DISHES)) {
@@ -31,14 +54,17 @@ for (const [id, dish] of Object.entries(DISHES)) {
 }
 
 async function loadOrders() {
-  if (!QR_FAST_API_URL) return { orders: DEMO_ORDERS, live: false };
+  if (!QR_FAST_API_URL) return { orders: DEMO_ORDERS, live: false, pendingCount: 0 };
   try {
     const res = await fetch(QR_FAST_API_URL);
     if (!res.ok) throw new Error("HTTP " + res.status);
     const raw = await res.json();
-    const orders = (Array.isArray(raw) ? raw : raw.orders || [])
-      // Une commande refusée par le serveur n'est jamais cuisinée.
-      .filter((o) => o.status !== "rejected")
+    const rawOrders = Array.isArray(raw) ? raw : raw.orders || [];
+    // Les commandes en attente sont juste comptées pour information :
+    // elles n'entrent dans AUCUN calcul tant qu'elles ne sont pas acceptées.
+    const pendingCount = rawOrders.filter((o) => o.status === "pending").length;
+    const orders = rawOrders
+      .filter((o) => ACCEPTED_STATUSES.includes(o.status))
       .map((o) => ({
         table: o.table ?? o.table_number ?? "?",
         time: o.createdAt
@@ -54,10 +80,10 @@ async function loadOrders() {
           .filter(Boolean),
       }))
       .filter((o) => o.items.length > 0);
-    return { orders, live: true };
+    return { orders, live: true, pendingCount };
   } catch (err) {
     console.warn("Liaison QR Fast indisponible, données de démo utilisées.", err);
-    return { orders: DEMO_ORDERS, live: false };
+    return { orders: DEMO_ORDERS, live: false, pendingCount: 0 };
   }
 }
 
@@ -67,6 +93,7 @@ async function loadOrders() {
 const state = {
   orders: [],
   live: false,
+  pendingCount: 0,
   page: "resume",
   manualCat: "all",
   manualSearch: "",
@@ -238,6 +265,7 @@ function renderResume() {
         <div class="head-pills">
           <span class="pill hot">${totalDishes} plats sortis</span>
           <span class="pill">${totalTables} tables</span>
+          ${state.pendingCount > 0 ? `<span class="pill">⏳ ${state.pendingCount} en attente — non comptée${state.pendingCount > 1 ? "s" : ""}</span>` : ""}
         </div>
       </div>
 
@@ -605,10 +633,15 @@ document.addEventListener("input", (e) => {
    filet de sécurité si le flux se coupe.
 --------------------------------------------------------- */
 async function refreshOrders() {
-  const { orders, live } = await loadOrders();
-  if (JSON.stringify(orders) === JSON.stringify(state.orders) && live === state.live) return;
+  const { orders, live, pendingCount } = await loadOrders();
+  if (
+    JSON.stringify(orders) === JSON.stringify(state.orders) &&
+    live === state.live &&
+    pendingCount === state.pendingCount
+  ) return;
   state.orders = orders;
   state.live = live;
+  state.pendingCount = pendingCount;
   render();
 }
 
@@ -633,9 +666,10 @@ function connectLiveUpdates() {
    Démarrage
 --------------------------------------------------------- */
 (async function start() {
-  const { orders, live } = await loadOrders();
+  const { orders, live, pendingCount } = await loadOrders();
   state.orders = orders;
   state.live = live;
+  state.pendingCount = pendingCount;
   render();
   connectLiveUpdates();
 })();
