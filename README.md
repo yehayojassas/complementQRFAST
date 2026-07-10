@@ -57,26 +57,35 @@ service de midi, basées sur la vraie carte QR Fast.
 Le panier et l'historique d'envoi sont conservés dans le navigateur
 (`localStorage`), donc rien n'est perdu si la tablette se rafraîchit.
 
-## Liaison avec QR Fast (à venir)
+## Liaison avec QR Fast
 
-QR Fast expose déjà un point d'API : `GET /api/orders`. Pour relier les
-deux sites :
+QR Fast expose déjà `GET /api/orders` (commandes actives) et un flux
+temps réel `GET /api/stream` (Server-Sent Events). La liaison a été
+**testée de bout en bout** avec le vrai serveur QR Fast : une commande
+client apparaît en cuisine sans rafraîchir la page.
 
-1. Dans `app.js`, remplacer :
-   ```js
-   const QR_FAST_API_URL = null;
-   ```
-   par :
-   ```js
-   const QR_FAST_API_URL = "https://<site-qrfast>/api/orders";
-   ```
-2. Les articles QR Fast sont reconnus par leur **nom exact** (champ
-   `qrfastName` dans `data.js`, aligné sur `menu.csv` de QR Fast).
-3. Côté QR Fast, il faudra autoriser le domaine du module (CORS) et,
-   idéalement, ajouter un filtre « service du jour » à l'API.
+Deux façons de connecter le module :
 
-Si la liaison échoue, le module retombe automatiquement sur les données
-de démo (jamais d'écran vide en cuisine).
+1. **Sans toucher au code** : ouvrir la page avec
+   `?api=https://<site-qrfast>/api/orders` — l'adresse est mémorisée
+   sur la tablette (`localStorage`).
+2. **En dur** : dans `app.js`, remplacer
+   `const QR_FAST_API_HARDCODED = null;` par l'URL de l'API.
+
+Comportement de la liaison :
+
+- Les articles QR Fast sont reconnus par leur **nom exact** (champ
+  `qrfastName` dans `data.js`, aligné sur `menu.csv` de QR Fast).
+- Les articles inconnus du catalogue cuisine (**boissons**, vins…) sont
+  ignorés automatiquement.
+- Les commandes **refusées** par le serveur (`status: "rejected"`) ne
+  sont pas comptées.
+- **Temps réel** : le module écoute `/api/stream` et se met à jour dès
+  qu'une commande arrive, plus une relecture de secours toutes les 60 s.
+- Le serveur QR Fast autorise déjà tous les domaines (CORS `*`) : rien
+  à configurer côté QR Fast.
+- Si la liaison échoue, le module retombe automatiquement sur les
+  données de démo (jamais d'écran vide en cuisine).
 
 ## Données nécessaires côté QR Fast (version complète)
 

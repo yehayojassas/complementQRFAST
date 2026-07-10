@@ -11,8 +11,17 @@
 
    Le module cherchera alors les vraies commandes du service.
    Tant que l'URL est null, il utilise les données de démo.
+
+   Autre possibilité, sans toucher au code : ouvrir la page avec
+   ?api=https://<site-qrfast>/api/orders
+   L'adresse est alors mémorisée sur la tablette.
 --------------------------------------------------------- */
-const QR_FAST_API_URL = null;
+const QR_FAST_API_HARDCODED = null;
+
+const apiParam = new URLSearchParams(location.search).get("api");
+if (apiParam) localStorage.setItem("qrfk_api", apiParam);
+const QR_FAST_API_URL =
+  apiParam || localStorage.getItem("qrfk_api") || QR_FAST_API_HARDCODED;
 
 /* Table de correspondance : nom d'article QR Fast -> plat du catalogue */
 const QRFAST_NAME_TO_DISH = {};
@@ -27,12 +36,18 @@ async function loadOrders() {
     if (!res.ok) throw new Error("HTTP " + res.status);
     const raw = await res.json();
     const orders = (Array.isArray(raw) ? raw : raw.orders || [])
+      // Une commande refusée par le serveur n'est jamais cuisinée.
+      .filter((o) => o.status !== "rejected")
       .map((o) => ({
         table: o.table ?? o.table_number ?? "?",
-        time: o.time ?? (o.created_at ? String(o.created_at).slice(11, 16) : ""),
+        time: o.createdAt
+          ? new Date(o.createdAt).toLocaleTimeString("fr-CH", { hour: "2-digit", minute: "2-digit" })
+          : o.time ?? (o.created_at ? String(o.created_at).slice(11, 16) : ""),
         items: (o.items || [])
           .map((it) => {
             const dishId = QRFAST_NAME_TO_DISH[String(it.article ?? it.name ?? "").toLowerCase()];
+            // Les articles inconnus du catalogue cuisine (boissons, vins…)
+            // sont ignorés : seule la nourriture est comptée.
             return dishId ? [dishId, Number(it.qty ?? it.quantity ?? 1)] : null;
           })
           .filter(Boolean),
@@ -580,6 +595,40 @@ document.addEventListener("input", (e) => {
 });
 
 /* ---------------------------------------------------------
+   Mise à jour en temps réel
+   ---------------------------------------------------------
+   QR Fast diffuse chaque nouvelle commande sur /api/stream
+   (Server-Sent Events). Dès qu'un événement arrive, le module
+   relit les commandes : la cuisine voit la commande sans
+   rafraîchir la page. Une relecture toutes les 60 s sert de
+   filet de sécurité si le flux se coupe.
+--------------------------------------------------------- */
+async function refreshOrders() {
+  const { orders, live } = await loadOrders();
+  if (JSON.stringify(orders) === JSON.stringify(state.orders) && live === state.live) return;
+  state.orders = orders;
+  state.live = live;
+  render();
+}
+
+function connectLiveUpdates() {
+  if (!QR_FAST_API_URL) return;
+  const base = QR_FAST_API_URL.replace(/\/api\/orders.*$/, "");
+  try {
+    const stream = new EventSource(base + "/api/stream");
+    stream.onmessage = (ev) => {
+      try {
+        const msg = JSON.parse(ev.data);
+        if (["snapshot", "order", "ordersCleared"].includes(msg.type)) refreshOrders();
+      } catch { /* ping ou message inconnu : ignoré */ }
+    };
+  } catch (err) {
+    console.warn("Flux temps réel indisponible, relecture périodique seule.", err);
+  }
+  setInterval(refreshOrders, 60000);
+}
+
+/* ---------------------------------------------------------
    Démarrage
 --------------------------------------------------------- */
 (async function start() {
@@ -587,4 +636,5 @@ document.addEventListener("input", (e) => {
   state.orders = orders;
   state.live = live;
   render();
+  connectLiveUpdates();
 })();
