@@ -9,14 +9,15 @@
    l'URL de l'API QR Fast, par exemple :
    "https://clickone-menu.onrender.com/api/orders"
 
-   Le module cherchera alors les vraies commandes du service.
-   Tant que l'URL est null, il utilise les données de démo.
+   Le module lit les vraies commandes du service sur l'API
+   QR Fast. Si elle est injoignable, il retombe automatiquement
+   sur les données de démo (jamais d'écran vide en cuisine).
 
-   Autre possibilité, sans toucher au code : ouvrir la page avec
-   ?api=https://<site-qrfast>/api/orders
+   Pour viser un autre serveur sans toucher au code, ouvrir la
+   page avec ?api=https://<site-qrfast>/api/orders
    L'adresse est alors mémorisée sur la tablette.
 --------------------------------------------------------- */
-const QR_FAST_API_HARDCODED = null;
+const QR_FAST_API_HARDCODED = "https://clickone-menu.onrender.com/api/orders";
 
 const apiParam = new URLSearchParams(location.search).get("api");
 if (apiParam) localStorage.setItem("qrfk_api", apiParam);

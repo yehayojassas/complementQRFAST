@@ -1,0 +1,15 @@
+# Déploiement Render — QR Fast Kitchen (https://render.com)
+#
+# Site statique, aucun build : le dossier racine contient index.html.
+#
+# Déploiement : Render → New + → Blueprint → choisir CE dépôt → Apply.
+# (Ou manuellement : New + → Static Site → ce dépôt → build command vide,
+#  publish directory ".")
+#
+# Chaque push sur la branche principale redéploie automatiquement.
+services:
+  - type: web
+    name: qrfast-kitchen
+    runtime: static
+    buildCommand: ""
+    staticPublishPath: .

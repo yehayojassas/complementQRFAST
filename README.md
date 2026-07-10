@@ -15,8 +15,35 @@ C'est un site statique, sans installation :
 - Ouvrir `index.html` dans un navigateur, **ou**
 - Servir le dossier : `npx serve .` puis ouvrir l'adresse affichée.
 
-L'application démarre en **mode démo** avec des commandes d'exemple d'un
-service de midi, basées sur la vraie carte QR Fast.
+Au démarrage, l'application essaie de se connecter à l'API QR Fast
+(`https://clickone-menu.onrender.com/api/orders`, configurée par défaut
+dans `app.js`). Badge vert = connecté. Si l'API est injoignable, elle
+retombe en **mode démo** (badge orange) avec des commandes d'exemple —
+jamais d'écran vide en cuisine.
+
+## Déploiement Render
+
+Le dépôt contient un Blueprint (`render.yaml`) :
+
+1. Sur [render.com](https://render.com) : **New + → Blueprint** →
+   choisir ce dépôt (`yehayojassas/complementQRFAST`) → **Apply**.
+2. Ou manuellement : **New + → Static Site** → ce dépôt, avec :
+   - **Type** : Static Site
+   - **Build command** : *(vide)*
+   - **Publish directory** : `.`
+3. Chaque push sur la branche principale redéploie automatiquement.
+
+Une fois déployé, l'adresse de la tablette cuisine est :
+
+```text
+https://qrfast-kitchen.onrender.com/
+```
+
+(ou le nom choisi sur Render). Pour forcer une autre API :
+
+```text
+https://qrfast-kitchen.onrender.com/?api=https://clickone-menu.onrender.com/api/orders
+```
 
 ## Les 4 pages
 
