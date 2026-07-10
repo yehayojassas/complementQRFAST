@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QR Fast Kitchen — Commande cuisine</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="wrap">
+    <div class="app">
+      <header class="top">
+        <div class="brand">
+          <div class="mark">Q</div>
+          <div>
+            <h1>QR Fast Kitchen</h1>
+            <p class="subtitle">Commande cuisine basée sur les plats vendus, sans gestion de stock</p>
+          </div>
+        </div>
+        <div class="status">
+          <span class="pill hot" id="mode-pill">…</span>
+          <span class="pill" id="date-pill">…</span>
+          <span class="pill">Boissons exclues</span>
+        </div>
+      </header>
+
+      <nav class="tabs" id="tabs"></nav>
+
+      <div id="content"></div>
+    </div>
+  </main>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
